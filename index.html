@@ -39,6 +39,12 @@ canvas{width:100%;height:100%;display:block;background:#0b0c0a}
 #cs button{font:inherit;font-weight:600;padding:9px 20px;border:0;border-radius:3px;background:#a89f70;color:#171610;cursor:pointer;text-transform:uppercase;letter-spacing:.08em}
 #cs .cc a{position:absolute;top:8px;right:11px;cursor:pointer;color:#e07a6a}
 #cs .cb{background:#0b0c12cc;color:#d8cfa8;border:1px solid #a89f70}
+#cs .ed{display:flex;gap:22px;align-items:stretch}#cs .ep{position:relative;background:#0b0c12cc;border:2px solid #a89f70;border-radius:8px;backdrop-filter:blur(3px)}#cs .ep canvas{display:block}#cs .ep .rt{position:absolute;right:10px;bottom:10px;padding:6px 12px}
+#cs .eo{width:290px;overflow-y:auto;background:#0b0c12cc;border:2px solid #a89f70;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:#d8cfa8}
+#cs .er>span{display:block;font:700 12px Georgia,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}#cs .er>div{display:flex;flex-wrap:wrap;gap:6px}
+#cs .er i{width:26px;height:26px;border-radius:50%;border:2px solid #0008;cursor:pointer;box-sizing:border-box}#cs .er i.on{border-color:#fff;box-shadow:0 0 0 2px #a89f70}
+#cs .er u{text-decoration:none;padding:5px 10px;font-size:13px;border:1px solid #a89f70;border-radius:3px;cursor:pointer;color:#d8cfa8}#cs .er u.on{background:#a89f70;color:#171610;font-weight:700}
+#cs .ef{display:flex;gap:14px}
 </style>
 </head>
 <body>
@@ -438,7 +444,7 @@ function daanChat(nm='Daan',pr=10,intro,buy,npc){
   S.state='menu';for(const k in keys)keys[k]=false;
   const b=document.createElement('div');b.id='daanb';
   b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(560px,92vw);background:rgba(8,10,18,.92);color:#fff;padding:14px 18px;border-radius:12px;font:15px system-ui;border:2px solid #ffd23f;z-index:99';
-  const i=document.createElement('input');i.type='number';i.min=0;i.placeholder='Aantal pakjes';i.style.cssText='width:130px;padding:6px 10px;font:16px system-ui;border-radius:6px;border:1px solid #888;outline:none';
+  b.id='npcb';const i=document.createElement('input');i.type='number';i.min=0;i.placeholder='Aantal pakjes';i.style.cssText='width:130px;padding:6px 10px;font:16px system-ui;border-radius:6px;border:1px solid #888;outline:none';
   const t=document.createElement('div');t.style.cssText='margin-bottom:10px;line-height:1.4';
   const say=x=>{t.innerHTML='<b style="color:#ffd23f">'+nm+':</b> '+x+'<div style="color:#aaa;font-size:13px;margin-top:4px">Jouw peuken: '+(S.cig|0)+' · Geld: €'+S.cash+' · Enter = '+(buy?'kopen':'verkopen')+', Esc = doei</div>'};
   const done=()=>{if(npc)npc.talk=0;b.remove();if(S.state==='menu')S.state='play'};
@@ -477,7 +483,9 @@ addEventListener('keydown',e=>{
   if(k==='q'&&!e.repeat&&!PAUSE){sellCig();return}
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
   
-  if(k==='escape'){const fm=document.getElementById('fullmap');if(fm){fm.remove();return}menu(!PAUSE);return}
+  if(k==='escape'){const fm=document.getElementById('fullmap');if(fm){fm.remove();return}
+    if(!PAUSE&&S.state==='menu'){let c=0;for(const id of['npcb','kapm','farmm']){const e=document.getElementById(id);if(e&&e.style.display!=='none'){c=1;if(id==='npcb')e.remove();else e.style.display='none'}}if(c){S.state='play';return}}
+    menu(!PAUSE);return}
   if(PAUSE)return;
   if(k==='m'&&!e.repeat){fullMap();return}
   if(k==='r'){if(S.state!=='jail')reset();return}
@@ -486,6 +494,7 @@ addEventListener('keydown',e=>{
   keys[k]=true;
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 function carBlk(c,x,y){
   if(!walk(Math.floor(x),Math.floor(y))||pblk(x,y)||hwall(x,y)||(JG(Math.floor(x),Math.floor(y))&&!inPath(Math.floor(x),Math.floor(y))))return true;
@@ -1452,9 +1461,12 @@ function person(e,body,cap,ready,mvg){
   }
   if(o.hat==='pet'){g.fillStyle=o.hatC;g.fillRect(hx-8,-35,16,5.5)}
   g.restore();
-  if(o.hairT==='kuif'&&o.hat!=='pet'&&o.hat!=='politie'){g.beginPath();g.ellipse(hx+(side?dir*2:0),-34,5,2.6,0,0,7);FS(o.hair)}
   if(o.hairT==='knot'&&!o.hat){g.beginPath();g.arc(hx-(side?dir*3:0),-36,2.8,0,7);FS(o.hair)}
   head();g.stroke();
+  if(o.hairT==='kuif'&&o.hat!=='pet'&&o.hat!=='politie'&&!back){g.beginPath(); // na de hoofdrand getekend, zodat de rand niet door het haar loopt
+    if(side){g.moveTo(hx-dir*7.5,-30.5);g.quadraticCurveTo(hx-dir*8.5,-37,hx-dir*1,-37.2);g.quadraticCurveTo(hx+dir*7,-38.8,hx+dir*11,-35);g.quadraticCurveTo(hx+dir*9,-35,hx+dir*7.5,-31.5)}
+    else{g.moveTo(hx-7.5,-30.5);g.quadraticCurveTo(hx-8.8,-36.8,hx-2,-37.2);g.quadraticCurveTo(hx+4.5,-39.2,hx+8.5,-35.8);g.quadraticCurveTo(hx+8.8,-33,hx+7.5,-30.5)}
+    g.fillStyle=o.hair;g.fill();g.stroke()}
   // haarlaag voor het hoofd
   if(hT==='afro'){
     g.beginPath();g.ellipse(side?hx-dir*3:hx,back?-31.5:side?-33.6:-34.4,back?11.6:side?12.2:11,back?12.5:side?10.8:10.2,0,0,7);FS(o.hair);
@@ -2495,6 +2507,11 @@ function loop(t){
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
   if(S&&S.P)ensureCells(S.P.x,S.P.y,60);
   idleBake();cutaway(dt);netTick(dt);
+  if(S.state==='menu'&&!PAUSE){ // noodrem: staat 'menu' zonder zichtbaar dialoogvenster = vastgelopen besturing
+    let open=!!document.getElementById('npcb');
+    for(const id of['kapm','farmm']){const e=document.getElementById(id);if(e&&e.style.display!=='none')open=true}
+    if(!open){S.state='play';for(const k in keys)keys[k]=false}
+  }
   if(!PAUSE&&(S.state==='play'||S.state==='jail'||S.state==='bed'))update(dt);
   const FP=focus();if(PV)ensureCells(FP.x,FP.y,60);
   if(S.snap||!S.cw){S.cw={x:FP.x,y:FP.y};S.snap=false}else{const k=Math.min(1,dt*9);S.cw.x+=(FP.x-S.cw.x)*k;S.cw.y+=(FP.y-S.cw.y)*k}
@@ -2514,6 +2531,37 @@ function slotLoad(d){if(!d)return;for(const k of SAVEK)if(typeof d[k]==='number'
   if(!d.z&&typeof d.x==='number'){S.P.x=d.x;S.P.y=d.y;ensureCells(d.x,d.y,100);PMX=-1e9;propsMaint(d.x,d.y);carsMaint();parkMaint();S.snap=true}
   S.msg='Welkom terug, '+NET.name+'.'}
 setInterval(slotSave,5000);addEventListener('beforeunload',slotSave);// Karakterkeuze: 3 slots (localStorage), na Start (singleplayer) of na verbinden (multiplayer)
+// Personage-editor: groot voorbeeld-poppetje (zelfde person() als in het spel, op een eigen canvas) + keuzes voor huid, haar, outfit
+function creator(name,done,back){
+  const cs=document.getElementById('cs'),F=Object.assign({},FITS.dealer,{hat:null,bril:false,ketting:null});let sk='#e0ac84',view=0;
+  const C={sk:['#f6d9bd','#f2c9a0','#e0ac84','#c68a62','#a8693f','#8d5a3b','#5e3a24'],hair:['#2b1d12','#5a3820','#c9a64a','#1a1a1a','#8a8a8a','#b8452a','#e8e0c8','#ff5d8f','#3b82f6','#7c3aed'],
+    top:['#ff5d8f','#2f5fb0','#c0392b','#2ecc71','#f1c40f','#f4f4f4','#1d1d22','#8e44ad','#e67e22','#16a085'],bot:['#2f3f5c','#3a3a3f','#5a4a3a','#40516b','#c9b48a','#1d1d22','#7a1f1f','#f4f4f4'],
+    shoe:['#16161a','#f4f4f4','#c0392b','#2e86de','#f1c40f'],hatC:['#1d1d22','#c0392b','#2e86de','#f4f4f4','#2ecc71']};
+  const W=Math.min(420,innerWidth*.42|0),H=Math.min(580,innerHeight-210|0),VW=[[.5,.5],[.5,-.5],[-.5,-.5],[-.5,.5]]; // voor, rechts, achter, links
+  cs.innerHTML='<h1>Maak je personage</h1><div class="ed"><div class="ep"><canvas width="'+W+'" height="'+H+'"></canvas><button class="rt">↻ Draai</button></div><div class="eo"></div></div><div class="ef"><button class="cb">Terug</button><button class="ok">Klaar</button></div>';
+  const cvp=cs.querySelector('canvas'),eo=cs.querySelector('.eo'),og=g;
+  const pv=()=>{const e={x:0,y:0,sk,fit:F,csc:(H-80)/46,ph:0,fx:VW[view][0],fy:VW[view][1]},[sx,sy]=iso(0,0);
+    g=cvp.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(1,0,0,1,W/2-sx,H-50-sy);
+    try{person(e,'#000',null,false,false)}finally{g=og}};
+  const rows=()=>{eo.innerHTML='';
+    const row=(lab,items,cur,set)=>{const d=document.createElement('div');d.className='er';d.innerHTML='<span>'+lab+'</span><div></div>';
+      for(const it of items){const col=typeof it==='string',v=col?it:it[0],b=document.createElement(col?'i':'u');if(col)b.style.background=v;else b.textContent=it[1];
+        if(v===cur)b.className='on';b.onclick=()=>{set(v);rows();pv()};d.lastChild.appendChild(b)}eo.appendChild(d)};
+    row('Huidskleur',C.sk,sk,v=>sk=v);
+    row('Kapsel',[['kort','Kort'],['kuif','Kuif'],['lang','Lang'],['knot','Knot'],['staart','Staart'],['dreads','Dreads'],['afro','Afro'],['kaal','Kaal']],F.hairT,v=>F.hairT=v);
+    row('Haarkleur',C.hair,F.hair,v=>F.hair=v);
+    row('Kleding',[['shirt','Shirt'],['hoodie','Hoodie'],['tanktop','Tanktop']],F.topT,v=>F.topT=v);
+    row('Kleur top',C.top,F.top,v=>F.top=v);
+    row('Broek',C.bot,F.bot,v=>F.bot=v);
+    row('Schoenen',C.shoe,F.shoe,v=>F.shoe=v);
+    row('Pet',[[null,'Geen'],['pet','Pet']],F.hat,v=>F.hat=v);
+    if(F.hat)row('Kleur pet',C.hatC,F.hatC,v=>F.hatC=v);
+    row('Bril',[[false,'Nee'],[true,'Ja']],F.bril,v=>F.bril=v);
+    row('Ketting',[[null,'Nee'],['#e8c860','Goud'],['#d8d8e0','Zilver']],F.ketting,v=>F.ketting=v)};
+  cs.querySelector('.rt').onclick=()=>{view=(view+1)%4;pv()};
+  cs.querySelector('.cb').onclick=back;
+  cs.querySelector('.ok').onclick=()=>done(sk,Object.assign({},F));
+  rows();pv()}
 function charSelect(cb){
   const ov=document.getElementById('ov'),cs=document.getElementById('cs');let sl;
   try{sl=JSON.parse(localStorage.getItem('gta_slots')||'null')}catch(e){}if(!Array.isArray(sl)||sl.length!==3)sl=[null,null,null];
@@ -2526,7 +2574,7 @@ function charSelect(cb){
         c.querySelector('b').textContent=s.name;c.querySelector('button').onclick=()=>fin(i);
         c.querySelector('a').onclick=e=>{e.stopPropagation();if(confirm('Personage "'+s.name+'" verwijderen?')){sl[i]=null;save();draw()}}}
       else{c.innerHTML='<div class="ci">＋</div><b>Leeg</b><small>Slot '+(i+1)+'</small><input maxlength="14" placeholder="Naam"><button>Nieuw</button>';
-        const inp=c.querySelector('input'),mk=()=>{const n=inp.value.trim();if(!n){inp.focus();return}sl[i]={name:n,last:Date.now()};fin(i)};
+        const inp=c.querySelector('input'),mk=()=>{const n=inp.value.trim();if(!n){inp.focus();return}creator(n,(sk,fit)=>{sl[i]={name:n,last:Date.now(),d:{sk,fit}};fin(i)},draw)};
         inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')mk()};c.querySelector('button').onclick=mk}
       row.appendChild(c)});
     cs.querySelector('.cb').onclick=()=>{cs.style.display='none';ov.style.display='flex'}};
