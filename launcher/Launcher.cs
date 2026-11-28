@@ -44,6 +44,21 @@ class Launcher
                 {
                     try {
                         var c = hl.GetContext();
+                        if (c.Request.Url.AbsolutePath == "/slots")
+                        {
+                            // Personage-slots in een bestand, onafhankelijk van poort/browserprofiel
+                            string sf = Path.Combine(dir, "slots.json"); byte[] sb;
+                            if (c.Request.HttpMethod == "POST")
+                            {
+                                using (var ms = new MemoryStream()) { c.Request.InputStream.CopyTo(ms); File.WriteAllBytes(sf, ms.ToArray()); }
+                                sb = new byte[0];
+                            }
+                            else sb = File.Exists(sf) ? File.ReadAllBytes(sf) : new byte[0];
+                            c.Response.ContentType = "application/json; charset=utf-8";
+                            c.Response.ContentLength64 = sb.Length;
+                            c.Response.OutputStream.Write(sb, 0, sb.Length);
+                            c.Response.Close(); continue;
+                        }
                         c.Response.ContentType = "text/html; charset=utf-8";
                         c.Response.ContentLength64 = data.Length;
                         c.Response.OutputStream.Write(data, 0, data.Length);

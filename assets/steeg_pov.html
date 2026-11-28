@@ -1,0 +1,219 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#000;overflow:hidden}
+.scene{position:relative;width:1920px;height:1080px;perspective:1000px;perspective-origin:960px 540px;overflow:hidden;
+ background:linear-gradient(#4fb9f5 0,#9fe0ff 30%,#ffe9b8 60%)}
+.world{position:absolute;left:960px;top:540px;transform-style:preserve-3d}
+.p{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.mote{position:absolute;border-radius:50%;background:#fff6c8;filter:blur(1.2px)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="gPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9bd6"/><stop offset=".45" stop-color="#ff2f93"/><stop offset="1" stop-color="#b3105f"/></linearGradient>
+<linearGradient id="gCyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ffff8"/><stop offset=".5" stop-color="#1fdcd4"/><stop offset="1" stop-color="#0a8196"/></linearGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffd02e"/><stop offset="1" stop-color="#d8820c"/></linearGradient>
+<linearGradient id="gLime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efff8c"/><stop offset=".5" stop-color="#b6ff3f"/><stop offset="1" stop-color="#5fb30e"/></linearGradient>
+<linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f6874"/><stop offset=".35" stop-color="#d8e0ec"/><stop offset=".7" stop-color="#8b94a1"/><stop offset="1" stop-color="#555d68"/></linearGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9f1ff"/><stop offset=".55" stop-color="#72b9e2"/><stop offset="1" stop-color="#35688f"/></linearGradient>
+<linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34908a"/><stop offset=".5" stop-color="#2b7a73"/><stop offset="1" stop-color="#1f5e59"/></linearGradient>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8f3ff"/><stop offset="1" stop-color="#7fbfe8"/></linearGradient>
+<radialGradient id="gGlowW"><stop offset="0" stop-color="#fff2a8" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd060" stop-opacity=".35"/><stop offset="1" stop-color="#ffd060" stop-opacity="0"/></radialGradient>
+<radialGradient id="gGlowP"><stop offset="0" stop-color="#ff4fa8" stop-opacity=".8"/><stop offset="1" stop-color="#ff4fa8" stop-opacity="0"/></radialGradient>
+<radialGradient id="gGlowG"><stop offset="0" stop-color="#3dff8a" stop-opacity=".7"/><stop offset="1" stop-color="#3dff8a" stop-opacity="0"/></radialGradient>
+<radialGradient id="gSun" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#fffbe0" stop-opacity=".95"/><stop offset=".5" stop-color="#fff0b0" stop-opacity=".35"/><stop offset="1" stop-color="#fff0b0" stop-opacity="0"/></radialGradient>
+<linearGradient id="gFadeV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+<filter id="fRough" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+<filter id="fGrimeA" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .09  0 0 0 0 .15  0 0 0 2.2 -.95"/></filter>
+<filter id="fGrimeB" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .006" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .07  0 0 0 0 .1  0 0 0 2.4 -1.05"/></filter>
+<filter id="fSpeck" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3 -1.5"/></filter>
+<filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="fB3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="fB8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="fB20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+</defs></svg>
+<div class="scene"><div class="world" id="W"></div></div>
+<script>
+let seed=12345;function R(){seed=(seed*16807)%2147483647;return seed/2147483647}
+const rr=(a,b)=>a+(b-a)*R(), pick=a=>a[(R()*a.length)|0], f1=n=>n.toFixed(1);
+const SC=document.querySelector('.scene'),W=document.getElementById('W');
+function plane(tf,w,h,inner,extra){const d=document.createElement('div');d.className='p';d.style.cssText='transform:'+tf+';'+(extra||'');d.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;W.appendChild(d)}
+
+/* ---------- helpers ---------- */
+function bricks(x0,y0,w,h,bw,bh,pal){let s='',hi='M',sh='M',row=0;
+ for(let y=y0;y<y0+h;y+=bh,row++){const off=row%2?-bw/2:0;
+  for(let x=x0+off;x<x0+w;x+=bw){const c=pick(pal);s+=`<rect x="${f1(x+2)}" y="${y+2}" width="${bw-4}" height="${bh-4}" fill="${c}" opacity="${(.82+R()*.18).toFixed(2)}"/>`;
+   hi+=`${f1(x+3)} ${y+3}h${bw-6}M`;sh+=`${f1(x+3)} ${y+bh-3}h${bw-6}M`;
+   if(R()<.06)s+=`<rect x="${f1(x+rr(4,bw-20))}" y="${y+3}" width="${f1(rr(8,18))}" height="${f1(rr(6,12))}" fill="#7d4531" opacity=".6"/>`}}
+ return s+`<path d="${hi.slice(0,-1)}" stroke="#fff" stroke-opacity=".16" stroke-width="2" fill="none"/><path d="${sh.slice(0,-1)}" stroke="#000" stroke-opacity=".25" stroke-width="2" fill="none"/>`}
+function streaks(x0,x1,y0,y1,n,col){let s='';for(let i=0;i<n;i++){const x=rr(x0,x1),y=rr(y0,y1),h=rr(80,330);s+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(rr(3,14))}" height="${f1(h)}" fill="${col}" opacity="${(rr(.04,.12)).toFixed(2)}" filter="url(#fB3)"/>`}return s}
+function bubbleOld(txt,x,y,size,rot,fill,ex,opts){opts=opts||{};
+ let g=`<g transform="rotate(${rot} ${x} ${y})" font-family="Impact,'Arial Black',sans-serif" font-weight="900" text-anchor="middle" font-size="${size}"><g filter="url(#fRough)">`;
+ g+=`<text x="${x}" y="${y}" fill="${opts.glow||'#fff'}" stroke="${opts.glow||'#fff'}" stroke-width="70" opacity=".22" filter="url(#fB8)">${txt}</text>`;
+ for(let i=11;i>0;i--)g+=`<text x="${x+i*2.2}" y="${y+i*2.4}" fill="${ex}" stroke="${ex}" stroke-width="44" stroke-linejoin="round">${txt}</text>`;
+ g+=`<text x="${x}" y="${y}" fill="#120820" stroke="#120820" stroke-width="46" stroke-linejoin="round">${txt}</text>`;
+ g+=`<text x="${x}" y="${y}" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round">${txt}</text>`;
+ g+=`<text x="${x}" y="${y}" fill="url(#${fill})">${txt}</text>`;
+ g+=`<text x="${x-4}" y="${y-5}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3">${txt}</text>`;
+ g+=`</g></g>`;return g}
+const SOL={gPink:'#ff3fa4',gCyan:'#2ee6e0',gGold:'#ffd23f',gLime:'#b6ff3f'};
+function bubble(txt,x,y,size,rot,fill){const t=`<text x="${x}" y="${y}"`;return `<g transform="rotate(${rot} ${x} ${y})" font-family="Impact,'Arial Black',sans-serif" font-weight="900" text-anchor="middle" font-size="${size}">${t} fill="none" stroke="#1a0f2e" stroke-width="44" stroke-linejoin="round">${txt}</text>${t} fill="${SOL[fill]}" stroke="#fff" stroke-width="9" stroke-linejoin="round">${txt}</text></g>`}
+function drips(x0,x1,y,n,grad){let s='';for(let i=0;i<n;i++){const x=rr(x0,x1),l=rr(40,150),w=rr(10,15);s+=`<rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${f1(l)}" rx="${w/2}" fill="${SOL[grad]}"/><circle cx="${f1(x+w/2)}" cy="${f1(y+l)}" r="${f1(w*.8)}" fill="${SOL[grad]}"/>`}return s}
+function crown(x,y,s){return `<path transform="translate(${x} ${y}) scale(${s})" d="M-110 0 l-30 -130 l75 60 l65 -120 l65 120 l75 -60 l-30 130z" fill="#ffd23f" stroke="#1a0f2e" stroke-width="12" stroke-linejoin="round"/>`}
+function splat(){return ''}
+function dripsOld(x0,x1,y,n,grad){let s='';for(let i=0;i<n;i++){const x=rr(x0,x1),l=rr(40,170),w=rr(10,17);s+=`<g filter="url(#fRough)"><rect x="${f1(x)}" y="${y}" width="${f1(w)}" height="${f1(l)}" rx="${w/2}" fill="url(#${grad})" stroke="#120820" stroke-width="5"/><circle cx="${f1(x+w/2)}" cy="${f1(y+l)}" r="${f1(w*.85)}" fill="url(#${grad})" stroke="#120820" stroke-width="5"/></g>`}return s}
+function splatOld(x,y,n,r,cols){let s='';for(let i=0;i<n;i++){s+=`<circle cx="${f1(x+rr(-r,r))}" cy="${f1(y+rr(-r,r))}" r="${f1(rr(1.5,6))}" fill="${pick(cols)}" opacity=".7"/>`}return s}
+function crownOld(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#fRough)"><path d="M-110 0 l-30 -130 l75 60 l65 -120 l65 120 l75 -60 l-30 130z" fill="#120820" stroke="#120820" stroke-width="30" stroke-linejoin="round"/><path d="M-110 0 l-30 -130 l75 60 l65 -120 l65 120 l75 -60 l-30 130z" fill="url(#gGold)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><circle cx="0" cy="-30" r="16" fill="#ff2f93" stroke="#120820" stroke-width="5"/><circle cx="-70" cy="-18" r="10" fill="#2fe0d8" stroke="#120820" stroke-width="4"/><circle cx="70" cy="-18" r="10" fill="#2fe0d8" stroke="#120820" stroke-width="4"/></g>`}
+function sparkle(x,y,s){return `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -40 l9 31 l31 9 l-31 9 l-9 31 l-9 -31 l-31 -9 l31 -9z" fill="#fff8b8" stroke="#120820" stroke-width="5"/>`}
+function pipe(x,y0,y1,w){let s=`<rect x="${x+8}" y="${y0}" width="${w}" height="${y1-y0}" fill="#000" opacity=".3" filter="url(#fB3)"/><rect x="${x}" y="${y0}" width="${w}" height="${y1-y0}" fill="url(#gSteel)"/>`;
+ for(let y=y0+80;y<y1;y+=210)s+=`<rect x="${x-9}" y="${y}" width="${w+18}" height="18" rx="3" fill="#5c6571"/><rect x="${x-9}" y="${y}" width="${w+18}" height="5" fill="#aab3c0" opacity=".6"/>`;return s}
+function win(x,y,w,h,col,shut){let s=`<rect x="${x+10}" y="${y+10}" width="${w}" height="${h}" fill="#000" opacity=".35" filter="url(#fB8)"/>`;
+ if(shut){const sw=w*.46;for(const sx of[x-sw-6,x+w+6]){s+=`<rect x="${sx}" y="${y-6}" width="${sw}" height="${h+12}" fill="${col}" stroke="#00000055" stroke-width="3"/>`;for(let yy=y+6;yy<y+h+4;yy+=14)s+=`<path d="M${sx+5} ${yy}h${sw-10}" stroke="#000" stroke-opacity=".3" stroke-width="3"/><path d="M${sx+5} ${yy-3}h${sw-10}" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`}}
+ s+=`<rect x="${x-10}" y="${y-10}" width="${w+20}" height="${h+20}" fill="#d9ccb4" stroke="#8a7a62" stroke-width="4"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#gGlass)"/>`;
+ s+=`<path d="M${x} ${y+h*.7} L${x+w*.5} ${y} h${w*.22} L${x} ${y+h*.95}z M${x+w*.55} ${y+h} L${x+w} ${y+h*.45} v${h*.2} L${x+w*.75} ${y+h}z" fill="#fff" opacity=".28"/>`;
+ s+=`<path d="M${x+w*.1} ${y} q${w*.12} ${h*.5} ${w*.02} ${h*.75} l${w*.18} 0 q-${w*.14} -${h*.3} -${w*.04} -${h*.75}z" fill="#e8708a" opacity=".75"/>`;
+ s+=`<path d="M${x+w/2} ${y}v${h}M${x} ${y+h*.45}h${w}" stroke="#d9ccb4" stroke-width="7"/><rect x="${x-18}" y="${y+h+8}" width="${w+36}" height="14" fill="#c9bba2"/><rect x="${x-18}" y="${y+h+22}" width="${w+36}" height="10" fill="#000" opacity=".22" filter="url(#fB3)"/>`;
+ s+=`<path d="M${x-10} ${y+h+30} l-4 70 M${x+w+10} ${y+h+30} l4 80" stroke="#2a1a14" stroke-opacity=".18" stroke-width="12" filter="url(#fB3)"/>`;return s}
+function acUnit(x,y){return `<rect x="${x+8}" y="${y+10}" width="150" height="100" fill="#000" opacity=".3" filter="url(#fB8)"/><rect x="${x}" y="${y}" width="150" height="100" rx="8" fill="#d9dde3" stroke="#8a919c" stroke-width="4"/><circle cx="${x+50}" cy="${y+50}" r="34" fill="#9aa2ad" stroke="#6b7480" stroke-width="4"/><circle cx="${x+50}" cy="${y+50}" r="12" fill="#5c6571"/><path d="M${x+50} ${y+16}v68M${x+16} ${y+50}h68" stroke="#6b7480" stroke-width="3"/>`+[0,1,2,3,4].map(i=>`<rect x="${x+98}" y="${y+18+i*14}" width="42" height="7" fill="#9aa2ad"/>`).join('')+`<rect x="${x+40}" y="${y+100}" width="9" height="120" fill="#6a4a3a" opacity=".22" filter="url(#fB3)"/><circle cx="${x+45}" cy="${y+230}" r="5" fill="#8fd0f0"/>`}
+function poster(x,y,w,h,c1,c2,txt,tilt){const id='pp'+((R()*1e6)|0);return `<g transform="rotate(${tilt} ${x+w/2} ${y+h/2})"><rect x="${x+4}" y="${y+6}" width="${w}" height="${h}" fill="#000" opacity=".25" filter="url(#fB3)"/><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><path d="M${x} ${y} h${w} v${h-18} l-${w*.25} 18 h-${w*.75}z" fill="url(#${id})"/><circle cx="${x+w*.5}" cy="${y+h*.38}" r="${w*.26}" fill="#fff" opacity=".85"/><circle cx="${x+w*.5}" cy="${y+h*.38}" r="${w*.16}" fill="${c2}"/><rect x="${x+10}" y="${y+h*.72}" width="${w-20}" height="10" fill="#fff" opacity=".9"/><rect x="${x+10}" y="${y+h*.8}" width="${w*.6}" height="7" fill="#fff" opacity=".7"/><text x="${x+w/2}" y="${y+h*.68}" font-family="Impact,sans-serif" font-size="${w*.17}" fill="#120820" text-anchor="middle">${txt}</text><path d="M${x} ${y} h${w} v8 h-${w}z" fill="#fff" opacity=".35"/><path d="M${x+w*.3} ${y} l8 20 l10 -14z" fill="#000" opacity=".15"/></g>`}
+function wires(pts){return pts.map(p=>`<path d="${p}" stroke="#15101e" stroke-width="5" fill="none"/><path d="${p}" stroke="#000" stroke-opacity=".25" stroke-width="5" fill="none" transform="translate(6 8)" filter="url(#fB3)"/>`).join('')}
+
+/* ---------- ACHTERKANT (straat) ---------- */
+(function(){let s=`<rect width="840" height="1056" fill="url(#gSky)"/><circle cx="420" cy="440" r="460" fill="url(#gSun)"/>`;
+ const cols=['#f2a6b8','#7fd1c7','#f7d36a','#e98f6b','#9ec8f0','#c9a6e8'];let x=-30;
+ while(x<860){const w=rr(130,210),top=rr(180,420),c=pick(cols);s+=`<rect x="${f1(x)}" y="${f1(top)}" width="${f1(w)}" height="${f1(900-top)}" fill="${c}"/><rect x="${f1(x)}" y="${f1(top)}" width="${f1(w)}" height="14" fill="#fff" opacity=".4"/><rect x="${f1(x+w-14)}" y="${f1(top)}" width="14" height="${f1(900-top)}" fill="#000" opacity=".12"/>`;
+  for(let wy=top+36;wy<820;wy+=84)for(let wx=x+22;wx<x+w-50;wx+=56){s+=`<rect x="${f1(wx)}" y="${f1(wy)}" width="34" height="52" fill="${R()<.35?'#fff3b0':'#3d6f9e'}" opacity=".85"/><rect x="${f1(wx-6)}" y="${f1(wy+52)}" width="46" height="6" fill="#000" opacity=".2"/>`}
+  if(R()<.6){const ay=rr(560,720);s+=`<path d="M${f1(x+8)} ${f1(ay)} h${f1(w-16)} l10 40 h-${f1(w+4)}z" fill="${pick(['#e84a4a','#3a8fe8','#fff'])}"/><path d="M${f1(x+8)} ${f1(ay)} h${f1(w-16)} l10 40 h-${f1(w+4)}z" fill="url(#gFadeV)" opacity=".2"/>`}
+  x+=w}
+ const palm=(px,py,sc)=>`<g transform="translate(${px} ${py}) scale(${sc})"><path d="M0 0 q-14 -150 6 -330" stroke="#7a4f2c" stroke-width="22" fill="none"/>`+[[-150,-60],[140,-70],[-110,-150],[110,-150],[0,-190],[-60,-110]].map(a=>`<path d="M6 -330 q${a[0]*.5} ${a[1]-40} ${a[0]} ${a[1]+70}" stroke="#2e9e4f" stroke-width="26" stroke-linecap="round" fill="none"/>`).join('')+`</g>`;
+ s+=palm(250,900,1)+palm(640,900,.8);
+ s+=`<rect y="860" width="840" height="196" fill="#8d92a2"/><rect y="860" width="840" height="12" fill="#e0d9c8"/><rect y="990" width="840" height="6" fill="#fff" opacity=".5"/>`;
+ s+=`<g><rect x="300" y="800" width="190" height="62" rx="12" fill="#e84a4a"/><rect x="330" y="768" width="120" height="44" rx="10" fill="#c93a3a"/><rect x="340" y="776" width="46" height="28" fill="#bfe9ff"/><rect x="394" y="776" width="46" height="28" fill="#bfe9ff"/><circle cx="342" cy="862" r="18" fill="#222"/><circle cx="450" cy="862" r="18" fill="#222"/></g>`;
+ [[120,820,1],[560,826,.9],[700,818,1.05]].forEach(p=>{s+=`<g transform="translate(${p[0]} ${p[1]}) scale(${p[2]})"><circle cy="-70" r="14" fill="#2a1a3a"/><path d="M-14 -56 h28 l8 70 h-44z" fill="#2a1a3a"/><path d="M-12 14 v48 M12 14 v48" stroke="#2a1a3a" stroke-width="12"/></g>`});
+ s+=`<rect width="840" height="1056" fill="#fff8d0" opacity=".28"/>`;
+ plane('translate3d(-420px,-756px,-1500px)',840,1056,s,'filter:blur(2.6px)')})();
+
+/* ---------- LINKERMUUR (stucwerk, x=0 dichtbij) ---------- */
+(function(){let s=`<defs><clipPath id="cpL"><path d="M130 600 l180 -52 l120 40 l90 -30 l60 90 l-40 110 l30 120 l-120 40 l-130 -40 l-150 60 l-40 -140 l-60 -90z"/></clipPath>
+ <linearGradient id="lgA" x1="0" x2="1"><stop offset="0" stop-color="#1a0a2a" stop-opacity=".3"/><stop offset=".3" stop-color="#1a0a2a" stop-opacity="0"/><stop offset=".8" stop-color="#fff0b0" stop-opacity=".12"/><stop offset="1" stop-color="#fff0b0" stop-opacity=".32"/></linearGradient>
+ <linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1550" stop-opacity=".4"/><stop offset=".4" stop-color="#2a1550" stop-opacity="0"/><stop offset=".78" stop-color="#2a1550" stop-opacity="0"/><stop offset="1" stop-color="#1a0a2a" stop-opacity=".5"/></linearGradient>
+ <linearGradient id="plas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d6aa"/><stop offset="1" stop-color="#e6bd90"/></linearGradient></defs>
+ <rect width="2100" height="1056" fill="url(#plas)"/>
+ <rect width="2100" height="1056" filter="url(#fGrimeA)" opacity=".55"/><rect width="2100" height="1056" filter="url(#fSpeck)" opacity=".3"/>`;
+ // blotches
+ for(let i=0;i<26;i++)s+=`<ellipse cx="${f1(rr(0,2100))}" cy="${f1(rr(100,950))}" rx="${f1(rr(30,110))}" ry="${f1(rr(20,90))}" fill="${pick(['#c9a078','#e8caa0','#b98c66'])}" opacity="${rr(.12,.3).toFixed(2)}" filter="url(#fB20)"/>`;
+ // baksteen patch
+ s+=`<path d="M130 600 l180 -52 l120 40 l90 -30 l60 90 l-40 110 l30 120 l-120 40 l-130 -40 l-150 60 l-40 -140 l-60 -90z" fill="#000" opacity=".4" filter="url(#fB8)" transform="translate(10 12)"/><rect x="0" y="480" width="700" height="500" fill="#8f5a44" clip-path="url(#cpL)"/><g clip-path="url(#cpL)">${bricks(20,480,700,500,56,26,['#c27a56','#d58d62','#b96a49','#a65a3f','#cf8560'])}<path d="M130 600 l180 -52 l120 40 l90 -30 l60 90 l-40 110 l30 120" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="22" filter="url(#fB8)"/></g>
+ <path d="M130 600 l180 -52 l120 40 l90 -30 l60 90 l-40 110 l30 120 l-120 40 l-130 -40 l-150 60 l-40 -140 l-60 -90z" fill="none" stroke="#c9a078" stroke-width="7" stroke-linejoin="round"/>`;
+ // scheuren
+ s+=`<path d="M900 80 l30 120 l-40 90 l50 110 l-20 80" stroke="#6a4a3a" stroke-width="4" fill="none" opacity=".7"/><path d="M1750 640 l40 80 l-30 70 l60 90" stroke="#6a4a3a" stroke-width="4" fill="none" opacity=".7"/>`;
+ // vlekken/regenstrepen
+ s+=streaks(0,2100,0,300,36,'#4a2f26');
+ // graffiti hoofdstuk
+ s+=`<g transform="translate(-330 0)">`+
+  bubble('GLITTER',1050,590,270,-3,'gPink','#4a1260',{glow:'#ff3fa4'})+bubble('DUST',1090,840,270,-3,'gCyan','#103a6a',{glow:'#2ee6e0'})+
+  drips(800,1180,598,3,'gPink')+drips(940,1300,845,4,'gCyan')+crown(1060,330,1.05)+sparkle(1640,400,1.1)+sparkle(1710,330,.6)+sparkle(500,440,.8)+splat(1050,700,60,360,['#ff3fa4','#2ee6e0','#ffd23f'])+`</g>`;
+ // tags en stencils
+ s+=`<g filter="url(#fRough)" font-family="Impact,sans-serif" font-style="italic"><text x="230" y="360" font-size="120" fill="#8a2be2" stroke="#120820" stroke-width="16" paint-order="stroke" transform="rotate(-9 230 360)">NOVA</text><text x="230" y="360" font-size="120" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" transform="rotate(-9 230 360) translate(-3 -4)">NOVA</text></g>`;
+ // muurschildering overschildering vlak + spookletters
+ // posters
+ s+=poster(1230,570,170,250,'#ff6a3d','#ffd23f','LIVE',-2)+poster(1420,610,140,210,'#3da9ff','#8a2be2','DJ',3)+poster(1300,330,120,170,'#2ee6e0','#17a05d','FIESTA',-4);
+ // stickers
+ [[1140,780,'#ffd23f'],[1175,860,'#ff2f93'],[1110,700,'#2ee6e0']].forEach(a=>s+=`<circle cx="${a[0]}" cy="${a[1]}" r="26" fill="${a[2]}" stroke="#fff" stroke-width="5"/><circle cx="${a[0]}" cy="${a[1]}" r="12" fill="#120820"/>`);
+ // raam + airco + pijp + kleine deur
+ s+=win(1620,300,150,230,'#2f9e8a',true)+acUnit(1850,520)+pipe(1560,0,1000,34)+
+  `<rect x="1280" y="0" width="0" height="0"/>`;
+ s+=`<rect x="1990" y="660" width="90" height="340" fill="#6b4d3a" stroke="#3a281c" stroke-width="8"/><rect x="2002" y="676" width="66" height="120" fill="#52382a"/>`;
+ // kabels
+ s+=wires([`M0 120 Q700 210 1500 110 T2100 150`,`M0 150 Q700 250 1500 140 T2100 190`,`M1560 120 Q1700 170 1900 520`]);
+ // cornice
+ s+=`<rect width="2100" height="48" fill="#cdb48f"/><rect y="40" width="2100" height="26" fill="#000" opacity=".28" filter="url(#fB8)"/><rect width="2100" height="8" fill="#fff" opacity=".4"/>`;
+ // plint + vocht
+ s+=`<rect y="930" width="2100" height="126" fill="#6f5446"/><rect y="930" width="2100" height="8" fill="#a98a74"/><rect y="860" width="2100" height="76" fill="#4a2f26" opacity=".25" filter="url(#fB8)"/>`;
+ s+=`<rect y="930" width="2100" height="126" filter="url(#fGrimeB)" opacity=".5"/>`;
+ // gloed neon kruis + zonlicht
+ s+=`<circle cx="1500" cy="330" r="240" fill="url(#gGlowG)" style="mix-blend-mode:screen"/><polygon points="1000,40 1700,40 1900,700 1180,700" fill="#fff4b8" opacity=".14" filter="url(#fB20)"/>`;
+ s+=`<rect width="2100" height="1056" fill="url(#lgB)"/><rect width="2100" height="1056" fill="url(#lgA)"/>`;
+ plane('translate3d(-420px,-756px,600px) rotateY(90deg)',2100,1056,s)})();
+
+/* ---------- RECHTERMUUR (baksteen, x=0 ver, x=2100 dichtbij) ---------- */
+(function(){let s=`<defs><linearGradient id="rgA" x1="1" x2="0"><stop offset="0" stop-color="#1a0a2a" stop-opacity=".62"/><stop offset=".3" stop-color="#1a0a2a" stop-opacity="0"/><stop offset=".8" stop-color="#fff0b0" stop-opacity=".1"/><stop offset="1" stop-color="#fff0b0" stop-opacity=".3"/></linearGradient>
+ <linearGradient id="rgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1550" stop-opacity=".45"/><stop offset=".4" stop-color="#2a1550" stop-opacity="0"/><stop offset=".78" stop-color="#2a1550" stop-opacity="0"/><stop offset="1" stop-color="#1a0a2a" stop-opacity=".5"/></linearGradient></defs>
+ <rect width="2100" height="1056" fill="#8f5a44"/>${bricks(0,0,2100,1056,50,25,['#c27a56','#d58d62','#b96a49','#a65a3f','#cf8560','#bf7350'])}
+ <rect width="2100" height="1056" filter="url(#fGrimeA)" opacity=".6"/><rect width="2100" height="1056" filter="url(#fSpeck)" opacity=".25"/>`;
+ for(let i=0;i<20;i++)s+=`<ellipse cx="${f1(rr(0,2100))}" cy="${f1(rr(100,950))}" rx="${f1(rr(30,110))}" ry="${f1(rr(20,80))}" fill="${pick(['#e8b08a','#7a4331'])}" opacity="${rr(.1,.22).toFixed(2)}" filter="url(#fB20)"/>`;
+ s+=streaks(0,2100,0,300,40,'#2a140f');
+ // overgeschilderd vlak met spookletters
+ s+=`<rect x="1050" y="640" width="280" height="250" fill="#8b6b57" opacity=".95" filter="url(#fRough)"/><g opacity=".3" font-family="Impact,sans-serif" font-size="110" fill="#c0398e" transform="rotate(-5 1190 780)"><text x="1060" y="780">TAG</text></g><rect x="1050" y="640" width="280" height="250" filter="url(#fGrimeB)" opacity=".3"/><rect x="1050" y="640" width="280" height="8" fill="#fff" opacity=".18"/>`;
+ // pijp + wires + meterkast
+ s+=pipe(880,0,990,36)+`<rect x="1390" y="620" width="96" height="150" fill="#6d7886" stroke="#3b434d" stroke-width="6"/><rect x="1402" y="636" width="72" height="54" fill="#1a2a36"/><circle cx="1438" cy="663" r="20" fill="#9fb4c4" opacity=".5"/><rect x="1402" y="702" width="72" height="12" fill="#3b434d"/>`+
+  wires([`M0 100 Q800 190 1400 80 T2100 120`,`M0 135 Q800 225 1400 120 T2100 160`,`M1438 620 v-110 q0 -40 60 -70`]);
+ // graffiti
+ s+=bubble('K1NG',1150,560,230,3,'gGold','#5a1e6a',{glow:'#ffd23f'})+drips(1010,1300,568,3,'gGold')+crown(1155,350,.8)+sparkle(1480,330,.9)+splat(1230,640,50,240,['#ffd23f','#8a2be2','#fff']);
+ s+=`<g transform="translate(1500 620)"><circle r="104" fill="url(#gLime)" stroke="#120820" stroke-width="12"/><circle cx="-34" cy="-18" r="14" fill="#120820"/><circle cx="34" cy="-18" r="14" fill="#120820"/><path d="M-52 24 q52 56 104 0" fill="none" stroke="#120820" stroke-width="12" stroke-linecap="round"/></g>`+drips(1500,1550,716,2,'gLime');
+ s+=`<g filter="url(#fRough)"><path d="M1000 340 h100 v-34 l76 66 l-76 66 v-34 h-100z" fill="#ff2f93" stroke="#120820" stroke-width="10" stroke-linejoin="round" transform="translate(-420 40)"/></g>`;
+ s+=`<g transform="translate(700 520)"><rect x="0" y="0" width="14" height="150" fill="#889"/><rect x="-40" y="-70" width="94" height="94" rx="10" fill="#2f6fe8" stroke="#fff" stroke-width="7"/><circle cx="7" cy="-23" r="28" fill="none" stroke="#e03030" stroke-width="9"/><path d="M-12 -42 l38 38" stroke="#e03030" stroke-width="9"/><path d="M-3 -62 h20" stroke="#fff" stroke-width="0"/></g>`;
+ // satelliet + airco
+ s+=`<g transform="translate(1900 200)"><ellipse cx="0" cy="0" rx="70" ry="54" fill="#e8ecf2" stroke="#8a919c" stroke-width="5" transform="rotate(-20)"/><path d="M0 0 l60 -40" stroke="#555" stroke-width="6"/><circle cx="60" cy="-40" r="8" fill="#333"/><rect x="-8" y="40" width="16" height="90" fill="#8d96a3"/></g>`+acUnit(1580,300);
+ // neon gloed op de muur
+ // cornice, plint, schaduw
+ s+=`<rect width="2100" height="48" fill="#9a6a52"/><rect y="40" width="2100" height="26" fill="#000" opacity=".3" filter="url(#fB8)"/><rect width="2100" height="8" fill="#fff" opacity=".3"/><rect y="930" width="2100" height="126" fill="#5f4638"/><rect y="930" width="2100" height="8" fill="#9a7a66"/><rect y="860" width="2100" height="76" fill="#2a1410" opacity=".3" filter="url(#fB8)"/><rect y="930" width="2100" height="126" filter="url(#fGrimeB)" opacity=".5"/>`;
+ s+=`<rect width="2100" height="1056" fill="url(#rgB)"/><rect width="2100" height="1056" fill="url(#rgA)"/>`;
+ plane('translate3d(420px,-756px,-1500px) rotateY(-90deg)',2100,1056,s)})();
+
+/* ---------- VLOER (y=0 ver, y=2100 dichtbij) ---------- */
+(function(){let s=`<defs><pattern id="as" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" fill="#4a4f5c"/><circle cx="12" cy="16" r="3" fill="#656b7c"/><circle cx="50" cy="52" r="3.5" fill="#363a45"/><circle cx="70" cy="14" r="2.4" fill="#737a8c"/><circle cx="24" cy="70" r="2.5" fill="#656b7c"/><circle cx="76" cy="76" r="3" fill="#3a3e49"/></pattern>
+ <linearGradient id="aoL" x1="0" x2="1"><stop offset="0" stop-color="#14081e" stop-opacity=".55"/><stop offset="1" stop-color="#14081e" stop-opacity="0"/></linearGradient>
+ <linearGradient id="aoR" x1="1" x2="0"><stop offset="0" stop-color="#14081e" stop-opacity=".55"/><stop offset="1" stop-color="#14081e" stop-opacity="0"/></linearGradient>
+ <linearGradient id="pu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb4d0"/><stop offset="1" stop-color="#4d6f8c"/></linearGradient></defs>
+ <rect width="840" height="2100" fill="url(#as)"/><rect width="840" height="2100" filter="url(#fGrimeB)" opacity=".5"/><rect width="840" height="2100" filter="url(#fSpeck)" opacity=".25"/>`;
+ // lapjes asfalt
+ s+=`<rect x="260" y="1100" width="230" height="170" fill="#3d414d" stroke="#2c2f38" stroke-width="5" transform="rotate(2 370 1185)"/><rect x="480" y="1700" width="190" height="130" fill="#464b58" stroke="#2c2f38" stroke-width="4"/>`;
+ // bandensporen
+ for(const x of[270,560])s+=`<path d="M${x} 0 Q${x+30} 700 ${x-10} 1400 T${x+20} 2100" stroke="#2c2f38" stroke-width="46" fill="none" opacity=".4" stroke-dasharray="${rr(220,300)} ${rr(30,70)}"/>`;
+ // goot midden
+ s+=`<rect x="400" y="0" width="40" height="2100" fill="#2f323d"/><rect x="404" y="0" width="6" height="2100" fill="#000" opacity=".4"/>`;
+ for(let y=120;y<2100;y+=170)s+=`<rect x="396" y="${y}" width="48" height="26" fill="#1c1e26"/>`+[0,1,2,3,4].map(i=>`<rect x="${400+i*9}" y="${y+2}" width="4" height="22" fill="#5f6678"/>`).join('');
+ // zijwegen
+ s+=`<rect width="110" height="2100" fill="#c5bfb1"/><rect x="730" width="110" height="2100" fill="#c5bfb1"/><rect x="104" width="10" height="2100" fill="#8c877b"/><rect x="726" width="10" height="2100" fill="#8c877b"/><rect x="114" width="5" height="2100" fill="#fff" opacity=".35"/><rect x="721" width="5" height="2100" fill="#fff" opacity=".35"/>`;
+ for(let y=0;y<2100;y+=200)s+=`<rect y="${y}" width="104" height="4" fill="#8c877b"/><rect x="736" y="${y}" width="104" height="4" fill="#8c877b"/>`;
+ s+=`<rect width="110" height="2100" filter="url(#fGrimeA)" opacity=".4"/><rect x="730" width="110" height="2100" filter="url(#fGrimeA)" opacity=".4"/>`;
+ // kauwgom + peuken + afval
+ for(let i=0;i<60;i++){const side=R()<.5?rr(5,100):rr(740,835);s+=`<ellipse cx="${f1(side)}" cy="${f1(rr(300,2080))}" rx="${f1(rr(2,6))}" ry="${f1(rr(2,6))}" fill="${pick(['#6a5a4a','#8a8070','#e0d8c8'])}" opacity=".7"/>`}
+ for(let i=0;i<10;i++){const x=rr(130,700),y=rr(900,2050);s+=`<rect x="${f1(x)}" y="${f1(y)}" width="22" height="6" fill="#fff" stroke="#bbb" stroke-width="1" transform="rotate(${f1(rr(0,180))} ${f1(x)} ${f1(y)})"/><rect x="${f1(x+14)}" y="${f1(y)}" width="8" height="6" fill="#d98c3f" transform="rotate(${f1(rr(0,180))} ${f1(x)} ${f1(y)})"/>`}
+ s+=`<g transform="translate(180 1850) rotate(20)"><rect width="46" height="22" rx="5" fill="#d93030"/><rect x="4" y="3" width="38" height="5" fill="#fff" opacity=".5"/></g><path d="M610 1500 l36 -14 l22 26 l-30 24 l-30 -10z" fill="#f3efe4" stroke="#bfb8a8" stroke-width="2"/><path d="M200 1250 q30 -30 60 0 q-10 30 -60 0z" fill="#6a8a3a" opacity=".8"/>`;
+ // scheuren
+ s+=`<path d="M300 400 l40 90 l-30 70 l60 60 l30 90" stroke="#1e2028" stroke-width="7" fill="none"/><path d="M360 1950 l30 -120 l60 -80 l-20 -90" stroke="#1e2028" stroke-width="8" fill="none"/><path d="M620 900 l-50 80 l30 60" stroke="#1e2028" stroke-width="6" fill="none"/>`;
+ // olie
+ s+=`<ellipse cx="300" cy="1560" rx="70" ry="40" fill="#14161c" opacity=".5" filter="url(#fB8)"/>`;
+ // plassen met reflectie
+ const puddle=(cx,cy,rx,ry,id)=>`<defs><clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs><ellipse cx="${cx}" cy="${cy}" rx="${rx+8}" ry="${ry+6}" fill="#14161c" opacity=".35" filter="url(#fB3)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#pu)" opacity=".8"/><g clip-path="url(#${id})"><rect x="${cx-rx}" y="${cy-ry*.2}" width="${rx*.9}" height="${ry*.5}" fill="#ff3fa4" opacity=".4" filter="url(#fB8)"/><rect x="${cx-rx*.1}" y="${cy-ry*.5}" width="${rx*.6}" height="${ry*.4}" fill="#2ee6e0" opacity=".35" filter="url(#fB8)"/><rect x="${cx+rx*.2}" y="${cy}" width="${rx*.7}" height="${ry*.6}" fill="#ffd23f" opacity=".3" filter="url(#fB8)"/></g><ellipse cx="${cx-rx*.25}" cy="${cy-ry*.35}" rx="${rx*.5}" ry="${ry*.2}" fill="#fff" opacity=".3"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>`;
+ // riool + stoom
+ s+=`<circle cx="560" cy="1640" r="74" fill="#2d3039" stroke="#1d1f26" stroke-width="9"/><circle cx="560" cy="1640" r="56" fill="none" stroke="#4a4f5c" stroke-width="5"/>`+[-40,-20,0,20,40].map(o=>`<path d="M${520} ${1640+o}h80" stroke="#1d1f26" stroke-width="6"/>`).join('')+`<path d="M510 1640 a50 50 0 0 1 20 -40" stroke="#fff" stroke-opacity=".3" stroke-width="4" fill="none"/>`;
+ // verf spatten + reflecties
+ // zonvlekken en AO langs muren
+ s+=`<polygon points="280,880 640,860 700,1500 220,1540" fill="#fff4b0" opacity=".2" filter="url(#fB20)"/><polygon points="460,160 640,150 660,520 440,540" fill="#fff4b0" opacity=".16" filter="url(#fB20)"/><rect width="150" height="2100" fill="url(#aoL)"/><rect x="690" width="150" height="2100" fill="url(#aoR)"/>`;
+ plane('translate3d(-420px,300px,-1500px) rotateX(90deg)',840,2100,s)})();
+
+/* ---------- LICHTJES ---------- */
+[[-250,60],[-700,70],[-1100,80]].forEach(a=>{const z=a[0];let s='',pts=[];
+ const wire=`M0 30 Q420 ${a[1]*3.2} 840 30`;s+=`<path d="${wire}" stroke="#15101e" stroke-width="3" fill="none"/>`;
+ const n=14;for(let i=0;i<=n;i++){const t=i/n,x=840*t,y=(1-t)*(1-t)*30+2*(1-t)*t*a[1]*3.2+t*t*30;pts.push([x,y]);}
+ pts.forEach((p,i)=>{if(i%1)return;const col=['#fff0a0','#ffd37a','#ffc070'][i%3];s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]+14}" stroke="#15101e" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]+22}" r="26" fill="${col}" opacity=".6" filter="url(#fGlow)"/><circle cx="${p[0]}" cy="${p[1]+22}" r="8" fill="#fffbe0"/>`});
+ plane(`translate3d(-420px,-640px,${z}px)`,840,260,s,'mix-blend-mode:normal')});
+
+/* ---------- NEONBORDEN ---------- */
+plane('translate3d(-420px,-470px,-900px)',140,170,`<rect x="0" y="62" width="40" height="10" fill="#333"/><path d="M40 20 h60 v50 h50 v60 h-50 v50 h-60 v-50 h-50 v-60 h50z" transform="scale(.6) translate(30 -10)" fill="#3dff8a" filter="url(#fGlow)" opacity=".85"/><path d="M40 20 h60 v50 h50 v60 h-50 v50 h-60 v-50 h-50 v-60 h50z" transform="scale(.6) translate(30 -10)" fill="#d8ffe8" stroke="#3dff8a" stroke-width="6"/>`);
+
+/* ---------- STOOM ---------- */
+plane('translate3d(40px,-110px,140px)',200,420,`<g fill="#fff" filter="url(#fB20)"><ellipse cx="100" cy="380" rx="40" ry="30" opacity=".55"/><ellipse cx="90" cy="300" rx="50" ry="40" opacity=".4"/><ellipse cx="115" cy="210" rx="60" ry="46" opacity=".3"/><ellipse cx="95" cy="110" rx="70" ry="50" opacity=".2"/></g>`);
+
+/* ---------- OVERLAYS ---------- */
+let o=`<svg class="ov" width="1920" height="1080" viewBox="0 0 1920 1080" style="mix-blend-mode:screen;opacity:.55"><g filter="url(#fB8)"><polygon points="1180,0 1480,0 560,1080 180,1080" fill="#fff2b4" opacity=".22"/><polygon points="1520,0 1700,0 900,1080 700,1080" fill="#fff2b4" opacity=".16"/><polygon points="900,0 1010,0 420,1080 330,1080" fill="#fff2b4" opacity=".16"/></g></svg>`;
+o+=`<div class="ov" id="dust"></div>`;
+o+=`<div class="ov" style="background:linear-gradient(180deg,rgba(255,176,96,.16),rgba(70,30,130,.2));mix-blend-mode:soft-light"></div>`;
+o+=`<div class="ov" style="background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 40%,rgba(14,5,28,.72) 100%)"></div>`;
+o+=`<svg class="ov" width="1920" height="1080" style="mix-blend-mode:overlay;opacity:.12"><rect width="1920" height="1080" filter="url(#fSpeck)"/></svg>`;
+SC.insertAdjacentHTML('beforeend',o);
+const dust=document.getElementById('dust');
+for(let i=0;i<90;i++){const d=document.createElement('div');d.className='mote';const sz=rr(2,7);d.style.cssText=`left:${rr(250,1700)}px;top:${rr(80,900)}px;width:${sz}px;height:${sz}px;opacity:${rr(.15,.6)};`;dust.appendChild(d)}
+</script></body></html>
