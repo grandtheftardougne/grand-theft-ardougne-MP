@@ -2747,7 +2747,8 @@ function netNpc(m){ // snapshot van de leider -> spoken (vloeiend bijgetrokken i
   GH.b=m.b.map(s=>({s}))}
 function netSteal(k){STOLEN.add(k);for(const l of PARKSEG.values())for(const c of l)if(c.k===k)c.gone=true;for(const c of LOOSE)if(c.k===k)c.gone=true;if(S&&S.P)parkMaint()}
 // Geen eigen server nodig: de room-naam is het peer-id bij de gratis PeerJS-makelaar; de host relayt tussen spelers (WebRTC).
-function netRecv(m){
+function netRecv(m){try{netRecv0(m)}catch(e){console.error('netRecv',e);window.NETERR=String(e)}}
+function netRecv0(m){
   if(m.t==='hi'){NET.id=m.id;return}
   if(m.t==='bye'){NET.peers.delete(m.id);return}
   if(m.t==='steal'){netSteal(m.k);return}
@@ -2761,7 +2762,8 @@ function netRecv(m){
   if(m.t==='p'){let e=NET.peers.get(m.id);if(!e){e={x:m.x,y:m.y,tx:m.x,ty:m.y,n:m.n,ph:MR()*6,sp:1,mt:0,sk:['#f2c9a0','#e0ac84','#c68a62','#8d5a3b'][m.id%4],fit:Object.assign({},FITS.dealer)};NET.peers.set(m.id,e)}
     if(m.sk)e.sk=m.sk;if(m.hr){e.fit.hairT=m.hr;e.fit.hat=m.ht||null}
     e.tx=m.x;e.ty=m.y;if(m.fx||m.fy){e.fx=m.fx;e.fy=m.fy}e.run=!!m.r;e.n=m.n;e.z=m.z||0;e.cv=!!m.cv;e.ca=m.ca;e.ch=m.ch;e.cs=m.cs;e.cw=m.cw;e.dnc=m.dn||0;e.si=!!m.si;e.bd=!!m.bd;const q=m.tq&&GYMI[m.tq[0]][m.tq[1]];e.tr=q?{q,t:m.tq[2],dur:12}:null}}
-function netSend(o){if(NET.host){o.id=0;for(const c of NET.conns.values())if(c.open)c.send(o)}else if(NET.up&&NET.up.open)NET.up.send(o)}
+const nsnd=(c,o)=>{if(!c.open)return;const b=c.dataChannel&&c.dataChannel.bufferedAmount;if(b>200000&&(o.t==='n'||o.t==='c'||o.t==='p'))return;try{c.send(o)}catch(e){}}; // volle zendbuffer: tussentijdse updates overslaan i.p.v. ophopen
+function netSend(o){if(NET.host){o.id=0;for(const c of NET.conns.values())nsnd(c,o)}else if(NET.up)nsnd(NET.up,o)}
 function netClose(){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.peer=null;NET.on=false;NET.host=false;NET.up=null;NET.conns.clear();NET.peers.clear();NET.fol=false;NET.id=null;NET.lead=null}
 function netConnect(room,mode,ok,fail){
   if(typeof Peer!=='undefined')return netConnect2(room,mode,ok,fail);
@@ -2815,6 +2817,9 @@ function netTick(dt){
         bi:PB===burId()?1:0,g:PB===burId()?BG.map(b=>({x:+b.x.toFixed(2),y:+b.y.toFixed(2),fx:b.fx||0,fy:b.fy||0,sp:b.sp,st:b.st,cup:b.cup,bur:b.bur,mv:b.mv,sx:b.sx,tx:b.tx,ty:b.ty,sk:b.sk,ph:b.ph,fit:b.fit,rtc:b.rtc?1:0})):[],
         d:(()=>{const D=S.rt;if(!D||D.rs!=='gym'||!D.gst||!inR(D))return null;const q=D.tr?GYMI[0].indexOf(D.tr.q):-1;return[+D.x.toFixed(2),+D.y.toFixed(2),+(D.fx||0).toFixed(2),+(D.fy||0).toFixed(2),D.mvg?1:0,q,D.tr?+D.tr.t.toFixed(2):0,D.tr?D.tr.dur:0]})()})}}}
 function loop(t){
+  requestAnimationFrame(loop);try{loop0(t)}catch(e){window.LERR=String(e&&e.stack||e);window.LN=(window.LN||0)+1;if(window.LN<4)console.error(e);
+  g=cv.getContext('2d');for(let i=0;i<200;i++)g.restore();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}} // na een fout: canvas-status terugzetten (anders groeit de save-stack en loopt het spel vast)
+function loop0(t){
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
   if(S&&S.P)ensureCells(S.P.x,S.P.y,60);
   idleBake();cutaway(dt);netTick(dt);
@@ -2828,7 +2833,7 @@ function loop(t){
   if(S.snap||!S.cw){S.cw={x:FP.x,y:FP.y};S.snap=false}else{const k=Math.min(1,dt*9);S.cw.x+=(FP.x-S.cw.x)*k;S.cw.y+=(FP.y-S.cw.y)*k}
   const [rx,ry]=rot(S.cw.x,S.cw.y);camX=(rx-ry)*TW/2;S.cz=(S.cz||0)+((S.z||0)-(S.cz||0))*Math.min(1,dt*9);camY=(rx+ry)*TH/2-10-S.cz;
   
-  draw();hud();pvHud();requestAnimationFrame(loop);
+  draw();hud();pvHud();
 }
 buildBlocks();Math.random=MR;NEWFLAT.sort((a,b)=>Math.hypot(b[0]-START[0],b[1]-START[1])-Math.hypot(a[0]-START[0],a[1]-START[1]));reset();S.state='intro';
 // Voortgang per personage: autosave in het slot (localStorage), werkt in singleplayer en multiplayer
