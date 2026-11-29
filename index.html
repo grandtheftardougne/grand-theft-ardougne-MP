@@ -58,6 +58,8 @@ canvas{width:100%;height:100%;display:block;background:#0b0c0a}
   <canvas id="c" width="900" height="540"></canvas>
   <div id="ov"></div><div id="cs"></div>
   <button id="chb" title="Cheat: oneindige stamina" onclick="window.CHEAT=!window.CHEAT;this.style.background=window.CHEAT?'#1a8f3a':'rgba(8,10,18,.78)';this.blur()" style="position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:5;width:44px;height:44px;border:0;border-radius:10px;background:rgba(8,10,18,.78);color:#fff;font-size:22px;cursor:pointer">⚡</button>
+  <button title="Teleport naar centrum grote stad" onclick="tpCity(JCX,JCY);this.blur()" style="position:fixed;left:12px;top:calc(50% + 28px);z-index:5;width:44px;height:44px;border:0;border-radius:10px;background:rgba(8,10,18,.78);color:#fff;font-size:15px;font-weight:bold;cursor:pointer">🏙1</button>
+  <button title="Teleport naar centrum kleine stad" onclick="tpCity(TCX,TCY);this.blur()" style="position:fixed;left:12px;top:calc(50% + 78px);z-index:5;width:44px;height:44px;border:0;border-radius:10px;background:rgba(8,10,18,.78);color:#fff;font-size:15px;font-weight:bold;cursor:pointer">🏘2</button>
   <button id="lvb"title="Levels (L)" style="position:fixed;top:12px;right:12px;z-index:5;width:44px;height:44px;border:0;border-radius:10px;background:rgba(8,10,18,.78);color:#fff;font-size:22px;cursor:pointer">📊</button>
   <div id="lvp" style="display:none;position:fixed;top:64px;right:12px;z-index:5;width:230px;padding:12px 14px;border-radius:12px;background:rgba(8,10,18,.88);color:#e8e0c8;font:14px system-ui"></div>
   <button id="pvb" title="Preview: dagroutine van Daan (versneld)" onclick="pvToggle(!PV);this.blur()" style="position:fixed;top:12px;right:64px;z-index:5;width:44px;height:44px;border:0;border-radius:10px;background:rgba(8,10,18,.78);color:#fff;font-size:22px;cursor:pointer">🎬</button>
@@ -185,7 +187,11 @@ function finishBld(q,same){ // randvakken, binnenvakken en één deur per pand
   if(dr.length){const [x,y]=dr[Math.random()*dr.length|0];BD[x][y].k='d';return [x,y]}
   return null;
 }
-const TAB=[700,760],tabId=()=>{const r=BD[TAB[0]];return r&&r[TAB[1]]?r[TAB[1]].id:-2};
+// tabakswinkels: [cel a, cel b, inkoopprijs (winkel -> jij), verkoopprijs (jij -> winkel)]; blok (700,760) en blok (310,660)
+const SHOPS=[[46,50,25,20,'#2f6b4f','#5a3a1e'],[20,44,10,5,'#6b2f4f','#1a1a1a']].map(([a,b,buy,sell,top,hair])=>{const X=a*PER+RW,Y=b*PER+RW;
+  return{a,b,X,Y,buy,sell,id:()=>{const r=BD[X];return r&&r[Y]&&r[Y].id!=null?r[Y].id:-2},
+    clk:{x:X+2.2,y:Y+1.1,sk:'#e0ac80',ph:0,sp:.5,top,fit:{hair,hairT:'staart',top,topT:'shirt',bot:'#25252b',shoe:'#111',hat:null,bril:false}}}});
+const shopAt=()=>SHOPS.find(s=>PB===s.id())||null;
 function genCell(a,b){
   if(CELLS.has(a*4096+b))return;const old=Math.random;Math.random=mb32(a*100003+b*7919+1);try{genCell0(a,b)}finally{Math.random=old}}
 function genCell0(a,b){
@@ -199,7 +205,7 @@ function genCell0(a,b){
   const flat=Math.random()<.5,p2=flat?PAL_F:PAL_H,col=p2[Math.random()*p2.length|0],h=flat?120+Math.random()*90:46+Math.random()*14,roof=flat?'rgb(168,170,168)':'rgb(184,96,72)',n=NID++,bx=x0+RW,by=y0+RW,q=[];
   for(let x=bx;x<bx+BW;x++)for(let y=by;y<by+BW;y++)if(!JG(x,y)){BD[x][y]={flat,c:col,roof,v:1,h,id:n};q.push([x,y])}
   const dr=finishBld(q,(x,y)=>x>=bx&&x<bx+BW&&y>=by&&y<by+BW&&!JG(x,y));
-  if(a===46&&b===50){ // tabakswinkel: laag pand, deur zuid
+  if(SHOPS.some(s=>s.a===a&&s.b===b)){ // tabakswinkel: laag pand, deur zuid
     for(const [x,y] of q){const d=BD[x][y];Object.assign(d,{flat:false,c:[236,222,186],roof:'rgb(120,56,44)',h:50,tab:1});if(d.k==='d')d.k='w'}
     BD[bx+2][by+BW-1].k='d';return;
   }
@@ -212,7 +218,7 @@ let S,dist,keys={},last=0;
 // NPC's leven alleen in een venster rond de speler (r0..r1 tegels); verderop worden ze opnieuw neergezet (recycle)
 function rndNear(ok,r0,r1){const P=S&&S.P?S.P:{x:START[0],y:START[1]};for(let n=0;n<600;n++){const a=Math.random()*6.2832,r=Math.sqrt(r0*r0+Math.random()*(r1*r1-r0*r0)),x=Math.floor(P.x+Math.cos(a)*r),y=Math.floor(P.y+Math.sin(a)*r);if(ok(x,y))return [x,y]}return [Math.floor(START[0]),Math.floor(START[1])]}
 function rndPed(r0=0,r1=70){return rndNear(ped,r0,r1)}
-function rndRoad(r0=0,r1=70){return rndNear(road,r0,r1)}
+function rndRoad(r0=0,r1=70){return rndNear((x,y)=>!JG(x,y)&&road(x,y),r0,r1)}
 function ent(sp,col,extra){const [x,y]=(extra&&(extra.ped||extra.cop))?rndPed():rndRoad();return Object.assign({tx:x,ty:y,nx:null,ny:null,px:-1,py:-1,p:Math.random(),sp,col,x:x+.5,y:y+.5},extra)}
 function recycle(c,r0=45){ // NPC te ver van de speler: opnieuw neerzetten net buiten beeld, met een woning dichtbij
   if(c.rt||c.br||c.dn>0||c.wait||c.bs===2)return;
@@ -341,6 +347,12 @@ function pvHud(){
   if(PVS==='br'){p.querySelector('#pvt').innerHTML='<b style="font-size:16px">🎬 Barrie — preview</b><div style="margin:6px 0;font-size:22px">'+CLK_NOW()+' <span style="font-size:13px;opacity:.7">×'+TSP+'</span></div><div style="color:#ffd23f">'+(c.in?'Thuis':c.ret?'Op weg naar huis':'Wandelt rond')+'</div><div style="font-size:12px;opacity:.75;margin-top:6px;line-height:1.5">Verlaat huis: '+hmm(c.out)+'<br>Naar huis: ± '+hmm(c.back)+'</div>';return}
   const R=c.rp;p.querySelector('#pvt').innerHTML='<b style="font-size:16px">🎬 Daan — preview</b><div style="margin:6px 0;font-size:22px">'+CLK_NOW()+' <span style="font-size:13px;opacity:.7">×'+TSP+'</span></div><div style="color:#ffd23f">'+RTS[c.rs]+'</div><div style="font-size:12px;opacity:.75;margin-top:6px;line-height:1.5">Verlaat huis: '+hmm(R.out)+'<br>Sportschool: ± '+hmm(R.gym)+'<br>Naar huis: '+hmm(R.home)+'</div>'}
 const CLK_NOW=()=>hmm(hrsNow());
+function tpCity(cx,cy){ // teleport naar dichtstbijzijnde stoep/zebrapad bij het centrum
+  if(!S||!S.P||S.state!=='play'||S.z||S.drv||S.sit||S.tr)return;
+  ensureCells(cx,cy,100);let bx=cx,by=cy,bd=1e9;
+  for(let dx=-30;dx<=30;dx++)for(let dy=-30;dy<=30;dy++){const x=(cx+dx)|0,y=(cy+dy)|0,d=dx*dx+dy*dy;if(d<bd&&ped(x,y)){bd=d;bx=x;by=y}}
+  S.P.x=bx+.5;S.P.y=by+.5;PMX=-1e9;propsMaint(S.P.x,S.P.y);carsMaint();parkMaint();S.snap=true;
+}
 function reset(){
   const cols=['#e8934a','#4fa3d8','#9b6fd0','#3fb68a','#e0605a','#e8e0c8'];
   S={state:'play',fl:0,z:0,hp:100,sta:100,stl:1,sxp:0,ckl:1,ckx:0,exh:false,hun:100,thi:100,inv:0,cig:0,cash:60,stock:0,msg:'Koop peuken bij boer Piet, of verkoop aan klanten met een $.',
@@ -432,16 +444,16 @@ function act(){
   if(PB===burId()){const c=burChair();if(c){burSit(c);return}}
   if(!S.z&&Math.hypot(P.x-RPOS[0],P.y-RPOS[1])<1.7&&walkHosp(Math.floor(P.x),Math.floor(P.y))){hospHelp();return}
   if(PB===kapId()&&Math.hypot(P.x-BARB.x,P.y-BARB.y)<2){kapMenu();return}
-  if(PB===tabId()&&Math.hypot(P.x-TCLK.x,P.y-TCLK.y)<2.6){tabMenu();return}
+  {const sh=shopAt();if(sh&&Math.hypot(P.x-sh.clk.x,P.y-sh.clk.y)<2.6){tabMenu(sh);return}}
   {const b=S.br;if(b&&!b.in&&Math.hypot(b.x-P.x,b.y-P.y)<1.8){b.talk=1;daanChat('Barrie',5,'"Hé, ik ben Barrie. Ik wil er wat extra centjes bij verdienen, dus ik verkoop pakjes sigaretten voor €5 per stuk. Hoeveel wil je er?"',true,b);return}}
   {const d=NET.fol?(GH.c.find(c=>c.rt)||GH.d):S.rt;if(d&&(!d.in||d.rs==='gym')&&Math.hypot(d.x-P.x,d.y-P.y)<1.8&&(d.rs!=='gym'||PB===gymId())){d.talk=1;daanChat('Daan',10,null,false,d);return}}
   if(!S.z&&farmerNear()){farmMenu();return}
   if(PB===burId()&&burGrill()){burMenu(true);return}
   if(PB===burId()&&Math.hypot(P.x-COOK.x,P.y-COOK.y)<3){burMenu();return}
   if(PB===gymId()){const q=gymNear();if(q){gymAct(q);return}}
-  if(!NET.fol&&!S.z){let v=null,vd=1.5;
-    for(const q of S.cust){if(q.in||!(q.dn>0)||q.robbed)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<vd){vd=d;v=q}}
-    if(v){v.robbed=1;const g=1+Math.floor(Math.random()*25);S.cash+=g; // 1-25 euro buit
+  if(!S.z){let v=null,vd=1.5;
+    for(const q of NET.fol?GH.c:S.cust){if(q.in||!(q.dn>0)||q.robbed)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<vd){vd=d;v=q}}
+    if(v){v.robbed=1;const rk=NET.fol?v.k:v.nid;if(rk&&NET.on)netSend({t:'rob',k:rk});const g=1+Math.floor(Math.random()*25);S.cash+=g; // 1-25 euro buit
       S.fx.push({x:v.x,y:v.y,t:1.2,txt:'+€'+g});S.msg='Je beroofde het slachtoffer en vond €'+g+'.';
       if(S.cash>=1000){S.state='win';overlay('Jouw imperium groeit','Je haalde €1000 zonder gepakt te worden. Dit is de basis voor het echte spel.','Nog een keer (R)')}
       return}}
@@ -1363,9 +1375,10 @@ function fullMap(){ // M: hele stad als plaatje (2 px per tegel) om in Paint te 
   const bake=()=>{
   const T=document.createElement('canvas');T.width=T.height=N;
   const tg=T.getContext('2d'),im=tg.createImageData(N,N),d=im.data;
+  new Uint32Array(d.buffer).fill(0xff140c0a);
   for(let x=0;x<N;x++)for(let y=0;y<N;y++){
     let r,gg,b;
-    if(!exSeen(x,y)){const i=(y*N+x)*4;d[i]=10;d[i+1]=12;d[i+2]=20;d[i+3]=255;continue}
+    if(EX[(y>>1)*EXN+(x>>1)]!==1)continue
     if(x==DT[0]&&y==DT[1]){r=31;gg=209;b=160}
     else if(hospTile(x,y)){r=gg=b=HF(x,y)?255:255;if(HF(x,y)){gg=b=208}}
     else if(parkTile(x,y)){const c=PARKC[parkKind(x,y)];r=c[0];gg=c[1];b=c[2]}
@@ -1375,8 +1388,7 @@ function fullMap(){ // M: hele stad als plaatje (2 px per tegel) om in Paint te 
     const i=(y*N+x)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;
   }
   tg.putImageData(im,0,0);
-  const C=document.createElement('canvas');C.width=C.height=N*2;const cg=C.getContext('2d');cg.imageSmoothingEnabled=false;cg.drawImage(T,0,0,N*2,N*2);
-  C.toBlob(bl=>{im2.src=URL.createObjectURL(bl)});
+  T.toBlob(bl=>{im2.src=URL.createObjectURL(bl)});
   };
   o=document.createElement('div');o.id='fullmap';
   o.style.cssText='position:fixed;inset:0;z-index:99;background:#111d;overflow:hidden;color:#fff;font:bold 22px sans-serif';
@@ -1417,14 +1429,18 @@ function drawMini(){
     g.beginPath();g.arc(-5,7,3,0,7);g.arc(5,7,3,0,7);g.stroke();g.strokeStyle='#000';g.lineWidth=2}
   g.lineCap='butt';
   // zwart rokend peukie bij de tabakswinkel
-  g.save();g.rotate(th);g.translate((TAB[0]+BW/2-KC[0])*s,(TAB[1]+BW/2-KC[1])*s);g.rotate(-th);
+  for(const sh of SHOPS){
+  const sx=sh.X+BW/2-S.P.x,sy=sh.Y+BW/2-S.P.y;
+  if(Math.hypot(sx,sy)>36)continue; // buiten de radius van de minimap: niet tonen
+  g.save();g.rotate(th);
+  g.translate(sx*s-(KC[0]-S.P.x)*s,sy*s-(KC[1]-S.P.y)*s);g.rotate(-th);
   g.lineCap='round';g.lineJoin='round';
   for(const k of [0,1]){const w=k?0:3.5;g.strokeStyle=k?'#000':'#fff';g.lineWidth=(k?5:5)+w*0;
     g.beginPath();g.moveTo(-8,6);g.lineTo(7,6);g.stroke();
     g.lineWidth=k?1.8:3.6;g.beginPath();g.moveTo(-6,-1);g.bezierCurveTo(-10,-4,-3,-6,-6,-10);g.bezierCurveTo(-8,-12,-4,-14,-5,-16);g.stroke()}
   g.strokeStyle='#fff';g.lineWidth=1.4;g.beginPath();g.moveTo(2,4);g.lineTo(2,8);g.stroke();
   g.fillStyle='#f60';g.beginPath();g.arc(-8,6,2,0,7);g.fill();
-  g.restore();
+  g.restore()}
   // zwart bestek (mes en vork) bij het burgerrestaurant
   g.rotate(th);g.translate((BC[0]-KC[0])*s,(BC[1]-KC[1])*s);g.rotate(-th);
   g.strokeStyle='#fff';g.fillStyle='#000';g.lineCap='round';
@@ -2316,12 +2332,9 @@ function kapSign(){
   for(let i=-2;i<8;i++){const yy=b[1]-38+(i+t)*6;g.fillStyle=i&1?'#e03b3b':'#2f6bff';g.beginPath();g.moveTo(b[0]-4,yy);g.lineTo(b[0]+4,yy-4);g.lineTo(b[0]+4,yy-1);g.lineTo(b[0]-4,yy+3);g.fill()}
   g.restore();g.strokeStyle='#222';g.strokeRect(b[0]-4,b[1]-38,8,30);
 }
-// tabakswinkel op blok (700,760)
-const TCLK={x:TAB[0]+2.2,y:TAB[1]+1.1,sk:'#e0ac80',ph:0,sp:.5,fit:{hair:'#5a3a1e',hairT:'staart',top:'#2f6b4f',topT:'shirt',bot:'#25252b',shoe:'#111',hat:null,bril:false}};
-const TPRICE=25;
-const tabBlk=(x,y)=>PB===tabId()&&x>TAB[0]&&x<TAB[0]+BW&&y>TAB[1]+1.85&&y<TAB[1]+2.55;
-const TSELL=10;
-function tabMenu(){
+// tabakswinkels (zie SHOPS): blok (700,760) en blok (310,660)
+const tabBlk=(x,y)=>{const t=shopAt();return !!t&&x>t.X&&x<t.X+BW&&y>t.Y+1.85&&y<t.Y+2.55};
+function tabMenu(T){const TPRICE=T.buy,TSELL=T.sell;
   S.state='menu';let m=document.getElementById('tabm');
   if(!m){m=document.createElement('div');m.id='tabm';document.body.appendChild(m)}
   m.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:760px;max-width:96vw;box-sizing:border-box;background:#494034;color:#ff981f;font:14px monospace;z-index:50;border:4px solid #2b261d;box-shadow:0 0 0 2px #6b5f4a inset;user-select:none';
@@ -2359,17 +2372,17 @@ function tabMenu(){
       S.cash-=tot;S.cig=(S.cig|0)+buy-sell;const b2=buy,s2=sell;buy=sell=0;
       msg='"Deal! '+(b2?b2+' gekocht':'')+(b2&&s2?', ':'')+(s2?s2+' verkocht':'')+'. Fijne dag!"';draw()}};
 }
-function tabItems(L){
-  const X=TAB[0],Y=TAB[1],add=(x,y,f)=>L.push({d:dep(x,y),f});
+function tabItems(L,T){
+  const X=T.X,Y=T.Y,TCLK=T.clk,add=(x,y,f)=>L.push({d:dep(x,y),f});
   add(X+2.5,Y+.35,()=>{ob(X+2.5,Y+.35,2.2,.22,0,0,26,[110,78,50],1);for(let i=0;i<9;i++)ob(X+.7+i*.4,Y+.45,.14,.08,0,26+(i&1)*0,5,i%3?[200,40,50]:[240,240,240],1);ob(X+2.5,Y+.45,2,.08,0,15,4,[200,160,60],1)});
   add(X+2.5,Y+2.2,()=>{ob(X+2.5,Y+2.2,2.45,.28,0,0,14,[120,84,52],1);ob(X+2.5,Y+2.2,2.5,.32,0,14,2,[70,48,30],1)});
   add(X+3,Y+2.2,()=>{ob(X+3,Y+2.2,.22,.18,0,16,7,[50,50,56],1);ob(X+3,Y+2.2,.18,.14,0,23,2,[90,200,110],1)});
   add(X+4.3,Y+3.6,()=>ob(X+4.3,Y+3.6,.3,.3,0,0,9,[120,80,50],1));
-  add(TCLK.x,TCLK.y,()=>{person(TCLK,'#2f6b4f',null,false,false);if(Math.hypot(S.P.x-TCLK.x,S.P.y-TCLK.y)<2.6){const p=iso(TCLK.x,TCLK.y),t='E: tabak kopen';g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';g.strokeText(t,p[0],p[1]-62);g.fillStyle='#fff';g.fillText(t,p[0],p[1]-62)}});
+  add(TCLK.x,TCLK.y,()=>{person(TCLK,TCLK.top,null,false,false);if(Math.hypot(S.P.x-TCLK.x,S.P.y-TCLK.y)<2.6){const p=iso(TCLK.x,TCLK.y),t='E: tabak kopen';g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';g.strokeText(t,p[0],p[1]-62);g.fillStyle='#fff';g.fillText(t,p[0],p[1]-62)}});
 }
-function tabSign(){
-  if(PB===tabId())return;
-  const p=iso(TAB[0]+BW/2,TAB[1]+BW/2,78);
+function tabSign(T){
+  if(PB===T.id())return;
+  const p=iso(T.X+BW/2,T.Y+BW/2,78);
   g.font='bold 15px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText('🚬 TABAK',p[0],p[1]);
   g.fillStyle='#7a2a1a';g.fillText('🚬 TABAK',p[0],p[1]);g.lineWidth=1;
 }
@@ -2445,11 +2458,11 @@ function drawGround(){
   }
   { // buren alvast bakken (max 1 per beeld, dichtstbijzijnde eerst, 2 ringen ver) zodat je ook met hoge snelheid geen haperingen krijgt
     const mx=(x0+x1)/2/CHK,my=(y0+y1)/2/CHK;let bk=null,bd=1e9;
-    for(let i=Math.max(0,i0-2);i<=Math.min(Math.floor((GWd-1)/CHK),i1+2);i++)for(let j=Math.max(0,j0-2);j<=Math.min(Math.floor((GHd-1)/CHK),j1+2);j++){
+    for(let i=Math.max(0,i0-1);i<=Math.min(Math.floor((GWd-1)/CHK),i1+1);i++)for(let j=Math.max(0,j0-1);j<=Math.min(Math.floor((GHd-1)/CHK),j1+1);j++){
       if(GC.has(i*4096+j))continue;const d=Math.hypot(i+.5-mx,j+.5-my);if(d<bd){bd=d;bk=[i,j]}}
     if(bk)GC.set(bk[0]*4096+bk[1],bakeChunk(bk[0],bk[1]));
   }
-  if(GC.size>64){let ok=null,ot=1e12;for(const [key,k] of GC)if(k.t<ot){ot=k.t;ok=key}if(ok!==null&&ot<FR-30){GC.get(ok).c.width=0;GC.delete(ok)}}
+  for(let n=0;n<3&&GC.size>(Z>1.6?24:36);n++){let ok=null,ot=1e12;for(const [key,k] of GC)if(k.t<ot){ot=k.t;ok=key}if(ok!==null&&ot<FR-10){GC.get(ok).c.width=0;GC.delete(ok)}else break}
 }
 const SPRT=[];let SPI=0; // tegels met een gebakken gevelsprite; ver weg gooien we ze weg (geheugen)
 function idleBake(){
@@ -2616,9 +2629,7 @@ function propSpr(p){ // boom/palm als sprite: 1x tekenen, daarna drawImage (veel
       o.fillStyle='rgba(120,200,90,.25)';o.beginPath();o.arc(bx-r*.2,cy-r*.55,r*.45,0,7);o.fill();
     }else{
       const tx=bx,ty=by-36;
-      o.lineCap='round';o.strokeStyle='#000';o.lineWidth=6;o.beginPath();o.moveTo(bx,by);o.quadraticCurveTo(bx-2,by-18,tx,ty);o.stroke();
-      o.lineWidth=5.6;for(let i=0;i<7;i++){const a=i*Math.PI*2/7+.3,ex=tx+Math.cos(a)*19,ey=ty+Math.sin(a)*8+9;o.beginPath();o.moveTo(tx,ty);o.quadraticCurveTo(tx+Math.cos(a)*11,ty-7+Math.sin(a)*3,ex,ey);o.stroke()}
-      o.strokeStyle='#7a5a38';o.lineWidth=3.2;o.beginPath();o.moveTo(bx,by);o.quadraticCurveTo(bx-2,by-18,tx,ty);o.stroke();
+      o.lineCap='round';o.strokeStyle='#7a5a38';o.lineWidth=3.2;o.beginPath();o.moveTo(bx,by);o.quadraticCurveTo(bx-2,by-18,tx,ty);o.stroke();
       o.strokeStyle='#2f8f4a';o.lineWidth=3;
       for(let i=0;i<7;i++){const a=i*Math.PI*2/7+.3,ex=tx+Math.cos(a)*19,ey=ty+Math.sin(a)*8+9;o.beginPath();o.moveTo(tx,ty);o.quadraticCurveTo(tx+Math.cos(a)*11,ty-7+Math.sin(a)*3,ex,ey);o.stroke()}
       o.fillStyle='#5a3a1c';o.beginPath();o.arc(tx-2,ty+3,2,0,7);o.arc(tx+2,ty+3,2,0,7);o.fill();
@@ -2679,7 +2690,7 @@ function draw(){
   }
   {const FQ=focus(),tx=Math.floor(FQ.x),ty=Math.floor(FQ.y);PB=inH(tx,ty)?BD[tx][ty].id:-1}
   if(PB===kapId())kapFloor();
-  if(PB===tabId())for(let x=TAB[0];x<TAB[0]+BW;x++)for(let y=TAB[1];y<TAB[1]+BW;y++)diamond(x,y,((x+y)&1)?'#d8c9a0':'#8a6a44');
+  {const T=shopAt();if(T)for(let x=T.X;x<T.X+BW;x++)for(let y=T.Y;y<T.Y+BW;y++)diamond(x,y,((x+y)&1)?'#d8c9a0':'#8a6a44')}
   if(PB===burId())burFloor();
   if(PB===gymId())gymFloor();
   if(UPH)hospFloor(HZ);
@@ -2693,8 +2704,8 @@ function draw(){
   if(!HIN&&!UP0){const md=Math.max(dep(HX0,HY0),dep(HX0+HS,HY0),dep(HX0,HY0+HS),dep(HX0+HS,HY0+HS));L.push({d:md+1,f:hospSign})}
   if(!UP0&&vis(KC[0],KC[1]))L.push({d:dep(KAP[0]+BW,KAP[1]+BW)+1,f:kapSign});
   if(PB===kapId())kapItems(L);
-  if(!UP0&&vis(TAB[0]+2,TAB[1]+2))L.push({d:dep(TAB[0]+BW,TAB[1]+BW)+1,f:tabSign});
-  if(PB===tabId())tabItems(L);
+  for(const T of SHOPS)if(!UP0&&vis(T.X+2,T.Y+2))L.push({d:dep(T.X+BW,T.Y+BW)+1,f:()=>tabSign(T)});
+  {const T=shopAt();if(T)tabItems(L,T)}
   if(!UP0&&vis(BUR[0]+HS/2,BUR[1]+HS-1))L.push({d:dep(BUR[0]+HS,BUR[1]+HS)+1,f:burSign});
   if(PB===burId())burItems(L);
   if(vis(GYM[0]+GW/2,GYM[1]+GD/2))L.push({d:dep(GYM[0]+GW,GYM[1]+GD)+1,f:gymSign});
@@ -2739,7 +2750,7 @@ function netNpc(m){ // snapshot van de leider -> spoken (vloeiend bijgetrokken i
   const mk=(old,a)=>{const e=old||{x:a[0],y:a[1],ph:a[6],nx:null};e.gx=a[0];e.gy=a[1];e.fx=a[2];e.fy=a[3];e.col=a[4];e.sk=a[5];e.ph=a[6];e.sp=a[7];e.run=!!a[8];e.dn=a[9];e.chase=!!a[11];if(a[12]){e.rt=1;e.rs=a[12]}if(a[13])e.fit=a[13];return e};
   const seen=new Set();
   // verkoop is persoonlijk: cooldown (cd) en prijs van een klant staan alleen bij jou, per klant-id
-  const up=(src,cop)=>src.map(a=>{const k=a[14];seen.add(k);let e=GM.get(k);if(!e){e=mk(null,a);e.cd=0;e.price=35+Math.random()*25|0;GM.set(k,e)}else mk(e,a);e.cop=cop;return e});
+  const up=(src,cop)=>src.map(a=>{const k=a[14];seen.add(k);let e=GM.get(k);if(!e){e=mk(null,a);e.cd=0;e.price=35+Math.random()*25|0;GM.set(k,e)}else mk(e,a);e.cop=cop;e.k=k;return e});
   GH.c=up(m.c,false);GH.o=up(m.o,true);for(const k of GM.keys())if(!seen.has(k))GM.delete(k);
   NET.bg=!!m.bi;GBG=(m.g||[]).map((a,i)=>{const e=GBG[i]||{x:a.x,y:a.y};Object.assign(e,a);e.gx=a.x;e.gy=a.y;return e});
   if(m.d){const D=GH.d||(GH.d={x:m.d[0],y:m.d[1],in:false,col:'#4fa3d8',sk:'#e0ac84',ph:1.3,nx:null,rt:1});D.gx=m.d[0];D.gy=m.d[1];D.fx=m.d[2];D.fy=m.d[3];D.mvg=!!m.d[4];D.rs='gym';D.gst=1;D.tr=m.d[5]>=0?{q:GYMI[0][m.d[5]],t:m.d[6],dur:m.d[7]}:null;if(D.tr&&!D.tr.q)D.tr=null}else GH.d=null;
@@ -2752,6 +2763,8 @@ function netRecv0(m){
   if(m.t==='hi'){NET.id=m.id;return}
   if(m.t==='bye'){NET.peers.delete(m.id);return}
   if(m.t==='steal'){netSteal(m.k);return}
+  if(m.t==='f'){const e=NET.peers.get(m.id);if(e){if(m.sk)e.sk=m.sk;if(m.fit)e.fit=Object.assign({},FITS.dealer,m.fit)}return} // volledige outfit (huid, haar, shirt, broek, schoenen...)
+  if(m.t==='rob'){const g=GM.get(m.k);if(g)g.robbed=1;for(const c of S.cust)if(c.nid===m.k)c.robbed=1;return} // slachtoffer is al leeggehaald, voor iedereen
   if(m.t==='T'){if(m.id===0&&!NET.host)T=m.v;return} // de host bepaalt de tijd van de dag
   if(m.t==='n'){if(m.id===NET.lead&&NET.fol)netNpc(m);return}
   if(m.t==='park'){if(!LOOSE.some(q=>q.k===m.k)){LOOSE.push({k:m.k,x:m.x,y:m.y,ax:m.ax,dir:m.dir,hue:m.hue,v:0});if(S&&S.P)parkMaint()}return}
@@ -2801,6 +2814,7 @@ function netTick(dt){
     if(NET.fol&&!fol)S.sg=new Set();NET.fol=fol}
   if(S.state==='over'||S.state==='intro')return;
   NET.acc+=dt;NET.ca+=dt;
+  NET.fa=(NET.fa||0)+dt;if(NET.fa>=1.5){NET.fa=0;netSend({t:'f',sk:S.P.sk,fit:S.P.fit||FITS.dealer})}
   if(NET.acc>=.05){NET.acc=0;const P=S.P,D=S.drv;
     const o={t:'p',id:0,x:+P.x.toFixed(2),y:+P.y.toFixed(2),fx:+(P.fx||0).toFixed(2),fy:+(P.fy||0).toFixed(2),r:P.run?1:0,n:NET.name,z:+(S.z||0).toFixed(1),dn:S.drv||S.z?0:(S.dance||0),si:S.sit?1:0,bd:S.state==='bed'?1:0,sk:P.sk,hr:P.fit?P.fit.hairT:null,ht:P.fit?P.fit.hat:null};
     if(S.tr){const f=GYMI[1].includes(S.tr.q)?1:0;o.tq=[f,GYMI[f].indexOf(S.tr.q),+S.tr.t.toFixed(2)]}
@@ -2925,22 +2939,45 @@ document.getElementById('mx').onclick=()=>{window.close();setTimeout(()=>{docume
 requestAnimationFrame(loop);
 </script>
 <script>
-// Soundtrack: YouTube-embed, start bij de eerste toets/klik (browsers blokkeren autoplay zonder gebruikersactie)
+// Soundtrack: zelf gegenereerde tropische chill-muziek (WebAudio, geen auteursrecht); start bij eerste toets/klik
 (function(){
   let on=false;
   function music(){
     if(on)return;on=true;
-    const f=document.createElement('iframe');
-    const T=[['IVjy9qaSgFI',7477]],t=T[Math.random()*T.length|0];
-    const st=Math.random()*(t[1]-240)|0;
-    f.src='https://www.youtube.com/embed/'+t[0]+'?autoplay=1&loop=1&playlist='+t[0]+'&start='+st+'&controls=0&enablejsapi=1';
-    const vol=()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:'setVolume',args:[20]}),'*')}catch(e){}};
-    f.onload=()=>{vol();let n=0;const iv=setInterval(()=>{vol();if(++n>10)clearInterval(iv)},500)};
-    f.allow='autoplay; encrypted-media';
-    f.referrerPolicy='strict-origin-when-cross-origin';
-    f.style.cssText='position:fixed;right:0;bottom:0;width:200px;height:200px;border:0;opacity:.01;pointer-events:none;z-index:-1';
-    document.body.appendChild(f);
     removeEventListener('keydown',music,true);removeEventListener('pointerdown',music,true);
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const ac=new AC(),mg=ac.createGain();mg.gain.value=.22;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;
+    const dl=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;wet.gain.value=.25;
+    mg.connect(lp);lp.connect(ac.destination);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(ac.destination);
+    const hz=m=>440*Math.pow(2,(m-69)/12);
+    function tone(m,t,d,type,v,a){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz(m);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(a||.01));g.gain.exponentialRampToValueAtTime(.0008,t+d);
+      o.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.05)}
+    function noise(t,d,v,f){const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;
+      const s=ac.createBufferSource();s.buffer=b;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=f;const g=ac.createGain();
+      g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(h);h.connect(g);g.connect(mg);s.start(t)}
+    function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.15);
+      g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.3)}
+    // Am7 - Dm7 - G7 - Cmaj7 (bas, akkoord) + pentatonische melodie
+    const CH=[[45,[57,60,64,67]],[50,[57,62,65,69]],[43,[59,62,65,69]],[48,[59,64,67,71]]];
+    const SC=[69,72,74,76,79,81,84];
+    const BPM=94,SP=60/BPM/4;let step=0,next=ac.currentTime+.2,last=4;
+    function sched(){
+      while(next<ac.currentTime+.4){
+        const s=step%16,bar=(step>>4)%4,bs=CH[bar][0],ch=CH[bar][1],t=next,sw=(s%2?SP*.18:0);
+        if(s===0||s===10||(s===6&&bar%2))kick(t);
+        if(s===4||s===12)noise(t,.14,.35,1800);
+        if(s%2===0)noise(t+sw,.04,.12,7000);
+        if(s===0||s===7||s===10||s===14)tone(bs+(s===14?12:0),t,.35,'triangle',.5,.01);
+        if(s===0||s===6||s===10||s===13){for(const m of ch){tone(m,t+sw,.9,'sine',.07,.02);tone(m+12,t+sw,.4,'triangle',.025,.01)}}
+        if(s%2===0&&Math.random()<.5){last=Math.max(0,Math.min(SC.length-1,last+(Math.random()*5|0)-2));const m=SC[last];
+          tone(m,t+sw,.45,'sine',.11,.005);tone(m+12,t+sw,.2,'sine',.03,.005)}
+        next+=SP;step++;
+      }
+    }
+    setInterval(sched,100);
+    document.addEventListener('visibilitychange',()=>{document.hidden?ac.suspend():ac.resume()});
   }
   addEventListener('keydown',music,true);addEventListener('pointerdown',music,true);
 })();
